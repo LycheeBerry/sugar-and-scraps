@@ -7,4 +7,4 @@ export const BRAND = {
 export type Look = 'doily' | 'notebook' | 'simple' | 'scrapbook'
 
 /** Which coming-soon design the public "/" page shows. */
-export const COMING_SOON_LOOK: Look = 'doily'
+export const COMING_SOON_LOOK: Look = 'notebook'

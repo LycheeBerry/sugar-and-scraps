@@ -14,6 +14,22 @@ export interface Piece {
 
 export const PIECES: Piece[] = [
   {
+    id: 'notebook-flip',
+    title: 'Notebook · open & flip',
+    blurb: 'Open the cover and drag a page corner to curl it over.',
+    status: 'in the oven',
+    color: 'var(--color-tile)',
+    Component: lazy(() => import('./FlipDemo')),
+  },
+  {
+    id: 'notebook-bindings',
+    title: 'Notebook · binding styles',
+    blurb: 'Six spiral and binding options side by side.',
+    status: 'in the oven',
+    color: 'var(--color-sky)',
+    Component: lazy(() => import('./BindingsGallery')),
+  },
+  {
     id: 'coming-soon-doily',
     title: 'Coming soon · Doily',
     blurb: 'Red gingham, a paper doily and pink letter tiles.',
