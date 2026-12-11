@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider'
 import { RequireAdmin } from './auth/RequireAdmin'
-import ComingSoon from './pages/ComingSoon'
+import ComingSoon from './pages/coming-soon'
 import AdminSignIn from './pages/AdminSignIn'
 
 // The preview area is code-split so the public page never loads it.
