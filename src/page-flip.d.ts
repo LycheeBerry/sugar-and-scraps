@@ -12,6 +12,8 @@ declare module 'page-flip' {
     on(event: string, cb: (e: { data: unknown; object: PageFlip }) => void): PageFlip
     flipNext(corner?: 'top' | 'bottom'): void
     flipPrev(corner?: 'top' | 'bottom'): void
+    flip(page: number, corner?: 'top' | 'bottom'): void
+    turnToPage(page: number): void
     getBoundsRect(): PageRect
     getOrientation(): 'portrait' | 'landscape'
     getCurrentPageIndex(): number

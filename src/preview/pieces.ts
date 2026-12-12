@@ -15,8 +15,8 @@ export interface Piece {
 export const PIECES: Piece[] = [
   {
     id: 'notebook-flip',
-    title: 'Notebook · open & flip',
-    blurb: 'Open the cover and drag a page corner to curl it over.',
+    title: 'Cookbook notebook',
+    blurb: 'Open the cover, sign in, browse sections, curl pages, and switch to edit mode.',
     status: 'in the oven',
     color: 'var(--color-tile)',
     Component: lazy(() => import('./FlipDemo')),

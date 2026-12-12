@@ -9,6 +9,8 @@ export type BindingId = 'coil' | 'twin' | 'disc' | 'comb' | 'rings' | 'ribbon'
 export type Mode = 'closed' | 'open'
 
 interface Parts {
+  /** Gradients / filters used by the layers. */
+  defs?: ReactNode
   /** Drawn underneath the cover (only the bit past the edge shows). */
   back?: ReactNode
   /** Holes / slots punched in the paper, drawn on top of the cover. */
@@ -20,7 +22,7 @@ interface Parts {
 export interface BindingStyle {
   label: string
   blurb: string
-  draw: (h: number, mode: Mode) => Parts
+  draw: (h: number, mode: Mode, uid: string) => Parts
 }
 
 const HX = 16
@@ -52,7 +54,6 @@ function RoundHole({ x, y, r = 3.2 }: { x: number; y: number; r?: number }) {
   )
 }
 
-const SILVER = { dark: '#8a8a9a', body: '#d7d7e2', light: '#ffffff' }
 const PINK = { dark: '#c05a7a', body: '#f6a8c2', light: '#ffe3ec' }
 const GOLD = { dark: '#a37b3b', body: '#e8c77e', light: '#fff4d2' }
 const sides = (mode: Mode) => (mode === 'open' ? [-HX, HX] : [HX])
@@ -61,19 +62,104 @@ export const BINDINGS: Record<BindingId, BindingStyle> = {
   coil: {
     label: 'Single coil',
     blurb: 'One continuous slanted spiral, like a classic school notebook.',
-    draw(h, mode) {
+    draw(h, mode, uid) {
       const ys = spread(h, 15)
-      const holes = ys.flatMap((y) => sides(mode).map((x) => <RoundHole key={`${x}-${y}`} x={x} y={mode === 'open' && x < 0 ? y + 5 : y} />))
-      if (mode === 'open') {
-        return {
-          holes,
-          front: ys.map((y) => <Tube key={y} d={`M ${-HX} ${y + 5} C -12 ${y - 13}, 12 ${y - 17}, ${HX} ${y}`} w={3} {...SILVER} />),
-        }
-      }
+      const id = (n: string) => `${n}-${uid}`
+      const front =
+        mode === 'open'
+          ? (y: number) => `M ${-HX} ${y + 5} C -12 ${y - 13}, 12 ${y - 17}, ${HX} ${y}`
+          : (y: number) => `M ${HX} ${y} C 6 ${y - 3}, -12 ${y - 5}, -15 ${y + 2}`
+      const back = (y: number) => `M -15 ${y + 2} C -13 ${y + 9}, 0 ${y + 11}, 8 ${y + 10}`
+      const defs = (
+        <>
+          <linearGradient id={id('wire')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#4d4d5e" />
+            <stop offset="0.22" stopColor="#b9b9c8" />
+            <stop offset="0.4" stopColor="#ffffff" />
+            <stop offset="0.55" stopColor="#d4d4e0" />
+            <stop offset="0.8" stopColor="#7c7c8f" />
+            <stop offset="1" stopColor="#424252" />
+          </linearGradient>
+          <linearGradient id={id('wireBack')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#3b3b48" />
+            <stop offset="0.45" stopColor="#8f8fa0" />
+            <stop offset="1" stopColor="#353542" />
+          </linearGradient>
+          <radialGradient id={id('hole')} cx="0.45" cy="0.4" r="0.6">
+            <stop offset="0" stopColor="#2a0a12" />
+            <stop offset="0.7" stopColor="#4a1420" />
+            <stop offset="1" stopColor="#7a2e3c" />
+          </radialGradient>
+          <filter id={id('shadow')} x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="1.3" />
+          </filter>
+          <filter id={id('soft')} x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="0.35" />
+          </filter>
+          {/* a glint that sweeps down the coil every few seconds */}
+          <linearGradient id={id('sweep')} gradientUnits="userSpaceOnUse" x1="0" y1="-140" x2="0" y2="0">
+            <stop offset="0" stopColor="#000" />
+            <stop offset="0.5" stopColor="#fff" />
+            <stop offset="1" stopColor="#000" />
+            <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to={`0 ${h + 140}`} dur="5.5s" repeatCount="indefinite" />
+          </linearGradient>
+          <mask id={id('glint')} maskUnits="userSpaceOnUse" x="-60" y="0" width="120" height={h}>
+            <rect x="-60" y="0" width="120" height={h} fill={`url(#${id('sweep')})`} />
+          </mask>
+        </>
+      )
+      const holes = ys.flatMap((y) =>
+        sides(mode).map((x) => {
+          const cy = mode === 'open' && x < 0 ? y + 5 : y
+          return (
+            <g key={`${x}-${y}`}>
+              <ellipse cx={x + 0.3} cy={cy + 1.1} rx="3.9" ry="3.6" fill="#fff" opacity="0.55" />
+              <ellipse cx={x} cy={cy} rx="3.4" ry="3.2" fill={`url(#${id('hole')})`} />
+            </g>
+          )
+        }),
+      )
+      const tubes = (
+        <>
+          {/* shadows the wire casts on the paper */}
+          <g fill="none" stroke="#3a0d18" strokeWidth="3.2" strokeLinecap="round" opacity="0.38" filter={`url(#${id('shadow')})`}>
+            {ys.map((y) => (
+              <path key={y} d={front(y)} transform="translate(2.2 3.4)" />
+            ))}
+          </g>
+          {/* dark rim, shaded body, crisp specular line */}
+          <g fill="none" strokeLinecap="round">
+            {ys.map((y) => (
+              <g key={y}>
+                <path d={front(y)} stroke="#33333f" strokeWidth="4.4" />
+                <path d={front(y)} stroke={`url(#${id('wire')})`} strokeWidth="3.4" />
+                <path d={front(y)} stroke="#fff" strokeWidth="0.9" opacity="0.95" transform="translate(-0.2 -0.85)" filter={`url(#${id('soft')})`} />
+              </g>
+            ))}
+          </g>
+          {/* moving glint */}
+          <g fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" mask={`url(#${id('glint')})`} opacity="0.85">
+            {ys.map((y) => (
+              <path key={y} d={front(y)} transform="translate(-0.2 -0.5)" />
+            ))}
+          </g>
+        </>
+      )
+      if (mode === 'open') return { defs, holes, front: tubes }
       return {
-        back: ys.map((y) => <Tube key={y} d={`M -15 ${y + 2} C -13 ${y + 9}, 0 ${y + 11}, 8 ${y + 10}`} w={3} dark="#77778a" body="#aeaebe" light="#d8d8e4" />),
+        defs,
+        back: (
+          <g fill="none" strokeLinecap="round" filter={`url(#${id('soft')})`}>
+            {ys.map((y) => (
+              <g key={y}>
+                <path d={back(y)} stroke="#2a2a35" strokeWidth="4.2" />
+                <path d={back(y)} stroke={`url(#${id('wireBack')})`} strokeWidth="3.2" />
+              </g>
+            ))}
+          </g>
+        ),
         holes,
-        front: ys.map((y) => <Tube key={y} d={`M ${HX} ${y} C 6 ${y - 3}, -12 ${y - 5}, -15 ${y + 2}`} w={3} {...SILVER} />),
+        front: tubes,
       }
     },
   },

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { BINDINGS, type BindingId, type Mode } from './bindings'
 
 const PAD = 44
@@ -19,7 +20,8 @@ export function BindingLayer({
   layer: 'back' | 'front'
   scale?: number
 }) {
-  const parts = BINDINGS[id].draw(height, mode)
+  const uid = useId().replace(/:/g, '')
+  const parts = BINDINGS[id].draw(height, mode, uid)
   return (
     <svg
       aria-hidden
@@ -27,6 +29,7 @@ export function BindingLayer({
       style={{ left: -PAD * scale, width: PAD * 2 * scale, height: height * scale, overflow: 'visible' }}
       viewBox={`${-PAD} 0 ${PAD * 2} ${height}`}
     >
+      {parts.defs && <defs>{parts.defs}</defs>}
       {layer === 'back' ? (
         parts.back
       ) : (

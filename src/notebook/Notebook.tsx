@@ -23,7 +23,7 @@ export function Notebook({ binding, scale = 1 }: { binding: BindingId; scale?: n
           style={{ inset: '18px -6px -22px 10px', background: 'rgb(110 20 40 / 0.35)', filter: 'blur(16px)' }}
         />
         {/* back board */}
-        <div aria-hidden className="absolute rounded-[4px_12px_12px_4px] bg-[#a82a3d]" style={{ left: 3, top: 9, width: NB_W + 6, height: NB_H }} />
+        <div aria-hidden className="absolute rounded-[4px_12px_12px_4px] " style={{ background: "rgb(var(--gingham-rgb, 214 58 79))", filter: "brightness(0.72) saturate(1.1)", left: 3, top: 9, width: NB_W + 6, height: NB_H }} />
         {/* page block: edges peek out on the right and bottom */}
         <div aria-hidden className="absolute rounded-[2px_8px_8px_2px]" style={{ left: 2, top: 3, width: NB_W + 2, height: NB_H + 2, background: PAGE_EDGES_V }} />
         <div aria-hidden className="absolute rounded-b-md" style={{ left: 2, top: NB_H - 4, width: NB_W - 2, height: 9, background: PAGE_EDGES }} />
@@ -34,7 +34,7 @@ export function Notebook({ binding, scale = 1 }: { binding: BindingId; scale?: n
 
         {/* front cover */}
         <div className="absolute inset-0">
-          <CoverArt />
+          <CoverArt comingSoon animate />
         </div>
 
         {/* binding, holes + front half */}

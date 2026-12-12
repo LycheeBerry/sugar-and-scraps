@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { BindingLayer } from './Binding'
 import type { BindingId, Mode } from './bindings'
 import { NB_H, NB_W } from './CoverArt'
-import { NOTEBOOK_PAGES } from './NotebookPages'
+import type { PageDef } from './NotebookPages'
 
 const EDGES_V = 'repeating-linear-gradient(90deg, #fffaf2 0 1.2px, #ead9c6 1.2px 2px)'
 const EDGES_H = 'repeating-linear-gradient(0deg, #fffaf2 0 1.2px, #ead9c6 1.2px 2px)'
@@ -17,13 +17,15 @@ function Stack({ x, y, w, h, side, k }: { x: number; y: number; w: number; h: nu
   return (
     <div aria-hidden className="absolute" style={{ left: x, top: y, width: w, height: h }}>
       <div
-        className="absolute bg-[#a82a3d]"
+        className="absolute"
         style={{
           top: board * 0.9,
           height: h,
           width: w + board * 0.6,
           left: side === 'right' ? 0 : -board * 0.6,
           borderRadius: side === 'right' ? '0 12px 12px 0' : '12px 0 0 12px',
+          background: 'rgb(var(--gingham-rgb, 214 58 79))',
+          filter: 'brightness(0.72) saturate(1.1)',
         }}
       />
       <div
@@ -35,16 +37,37 @@ function Stack({ x, y, w, h, side, k }: { x: number; y: number; w: number; h: nu
   )
 }
 
-export function FlipBook({ binding, onPage }: { binding: BindingId; onPage?: (i: number, count: number) => void }) {
+const INTERACTIVE = '[data-interactive],input,textarea,button,select,a,label,[contenteditable]'
+
+export function FlipBook({
+  pages,
+  binding,
+  startPage = 0,
+  editMode = false,
+  onPage,
+  goToRef,
+}: {
+  pages: PageDef[]
+  binding: BindingId
+  startPage?: number
+  editMode?: boolean
+  onPage?: (i: number, count: number) => void
+  goToRef?: React.MutableRefObject<((page: number) => void) | null>
+}) {
   const hostRef = useRef<HTMLDivElement>(null)
   const pfRef = useRef<PageFlip | null>(null)
+  const editRef = useRef(editMode)
+  useEffect(() => {
+    editRef.current = editMode
+  }, [editMode])
   const [rect, setRect] = useState<PageRect | null>(null)
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>('landscape')
-  const [page, setPage] = useState(0)
+  const [page, setPage] = useState(startPage)
+  const [start] = useState(startPage)
 
   // Page containers are plain DOM nodes owned by PageFlip; React renders into them via portals.
   const [els] = useState<HTMLElement[]>(() =>
-    NOTEBOOK_PAGES.map((p) => {
+    pages.map((p) => {
       const d = document.createElement('div')
       d.className = 'overflow-hidden'
       if (p.hard) d.dataset.density = 'hard'
@@ -64,6 +87,18 @@ export function FlipBook({ binding, onPage }: { binding: BindingId; onPage?: (i:
     if (!host || els.length === 0) return
     const book = document.createElement('div')
     host.appendChild(book)
+    // Let clicks on buttons, inputs and editable text through without turning the page,
+    // and stop page turning by drag entirely while editing.
+    const guard = (e: Event) => {
+      const t = e.target as Element | null
+      if (editRef.current || t?.closest(INTERACTIVE)) e.stopPropagation()
+    }
+    const guardMove = (e: Event) => {
+      if (editRef.current) e.stopPropagation()
+    }
+    host.addEventListener('mousedown', guard, true)
+    host.addEventListener('touchstart', guard, true)
+    host.addEventListener('mousemove', guardMove, true)
     const pf = new PageFlip(book, {
       width: NB_W,
       height: NB_H,
@@ -80,6 +115,7 @@ export function FlipBook({ binding, onPage }: { binding: BindingId; onPage?: (i:
       flippingTime: 1100,
       mobileScrollSupport: false,
       showPageCorners: true,
+      startPage: start,
     })
     pfRef.current = pf
     pf.on('init', sync)
@@ -89,11 +125,16 @@ export function FlipBook({ binding, onPage }: { binding: BindingId; onPage?: (i:
       onPage?.(e.data as number, pf.getPageCount())
     })
     pf.loadFromHTML(els)
-    onPage?.(0, pf.getPageCount())
+    onPage?.(start, pf.getPageCount())
+    if (goToRef) goToRef.current = (p) => pf.flip(p)
     const onResize = () => requestAnimationFrame(sync)
     window.addEventListener('resize', onResize)
     requestAnimationFrame(sync)
     return () => {
+      host.removeEventListener('mousedown', guard, true)
+      host.removeEventListener('touchstart', guard, true)
+      host.removeEventListener('mousemove', guardMove, true)
+      if (goToRef) goToRef.current = null
       window.removeEventListener('resize', onResize)
       pfRef.current = null
       try {
@@ -103,9 +144,9 @@ export function FlipBook({ binding, onPage }: { binding: BindingId; onPage?: (i:
       }
       book.remove()
     }
-  }, [els, sync, onPage])
+  }, [els, sync, onPage, start, goToRef])
 
-  const last = NOTEBOOK_PAGES.length - 1
+  const last = pages.length - 1
   const k = rect ? rect.height / NB_H : 1
   const spine = rect ? rect.left + rect.pageWidth : 0
   const isPortrait = orientation === 'portrait'
@@ -156,10 +197,10 @@ export function FlipBook({ binding, onPage }: { binding: BindingId; onPage?: (i:
       {els.map((el, i) =>
         createPortal(
           <div className="origin-top-left" style={{ width: NB_W, height: NB_H, transform: `scale(${rect ? rect.pageWidth / NB_W : 1})` }}>
-            {NOTEBOOK_PAGES[i].node}
+            {pages[i]?.node}
           </div>,
           el,
-          `p${i}`,
+          pages[i]?.key ?? `p${i}`,
         ),
       )}
     </div>

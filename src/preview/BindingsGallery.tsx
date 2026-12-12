@@ -19,7 +19,7 @@ export default function BindingsGallery() {
               <Link className="underline decoration-wavy underline-offset-4" to={`/?look=notebook&binding=${id}`}>
                 full size
               </Link>
-              <Link className="underline decoration-wavy underline-offset-4" to={`/preview/notebook-flip?binding=${id}`}>
+              <Link className="underline decoration-wavy underline-offset-4" to="/preview/notebook-flip">
                 flip through
               </Link>
             </div>
