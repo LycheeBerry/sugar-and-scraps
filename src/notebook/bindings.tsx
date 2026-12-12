@@ -73,17 +73,17 @@ export const BINDINGS: Record<BindingId, BindingStyle> = {
       const defs = (
         <>
           <linearGradient id={id('wire')} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#4d4d5e" />
-            <stop offset="0.22" stopColor="#b9b9c8" />
+            <stop offset="0" stopColor="#8b8d9c" />
+            <stop offset="0.2" stopColor="#d9dbe4" />
             <stop offset="0.4" stopColor="#ffffff" />
-            <stop offset="0.55" stopColor="#d4d4e0" />
-            <stop offset="0.8" stopColor="#7c7c8f" />
-            <stop offset="1" stopColor="#424252" />
+            <stop offset="0.58" stopColor="#eceef4" />
+            <stop offset="0.82" stopColor="#b3b6c4" />
+            <stop offset="1" stopColor="#808392" />
           </linearGradient>
           <linearGradient id={id('wireBack')} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#3b3b48" />
-            <stop offset="0.45" stopColor="#8f8fa0" />
-            <stop offset="1" stopColor="#353542" />
+            <stop offset="0" stopColor="#6c6e7c" />
+            <stop offset="0.45" stopColor="#bfc1cc" />
+            <stop offset="1" stopColor="#686a78" />
           </linearGradient>
           <radialGradient id={id('hole')} cx="0.45" cy="0.4" r="0.6">
             <stop offset="0" stopColor="#2a0a12" />
@@ -122,7 +122,7 @@ export const BINDINGS: Record<BindingId, BindingStyle> = {
       const tubes = (
         <>
           {/* shadows the wire casts on the paper */}
-          <g fill="none" stroke="#3a0d18" strokeWidth="3.2" strokeLinecap="round" opacity="0.38" filter={`url(#${id('shadow')})`}>
+          <g fill="none" stroke="#3a0d18" strokeWidth="3.2" strokeLinecap="round" opacity="0.3" filter={`url(#${id('shadow')})`}>
             {ys.map((y) => (
               <path key={y} d={front(y)} transform="translate(2.2 3.4)" />
             ))}
@@ -131,7 +131,7 @@ export const BINDINGS: Record<BindingId, BindingStyle> = {
           <g fill="none" strokeLinecap="round">
             {ys.map((y) => (
               <g key={y}>
-                <path d={front(y)} stroke="#33333f" strokeWidth="4.4" />
+                <path d={front(y)} stroke="#6f7180" strokeWidth="4.4" />
                 <path d={front(y)} stroke={`url(#${id('wire')})`} strokeWidth="3.4" />
                 <path d={front(y)} stroke="#fff" strokeWidth="0.9" opacity="0.95" transform="translate(-0.2 -0.85)" filter={`url(#${id('soft')})`} />
               </g>
@@ -152,7 +152,7 @@ export const BINDINGS: Record<BindingId, BindingStyle> = {
           <g fill="none" strokeLinecap="round" filter={`url(#${id('soft')})`}>
             {ys.map((y) => (
               <g key={y}>
-                <path d={back(y)} stroke="#2a2a35" strokeWidth="4.2" />
+                <path d={back(y)} stroke="#5a5c69" strokeWidth="4.2" />
                 <path d={back(y)} stroke={`url(#${id('wireBack')})`} strokeWidth="3.2" />
               </g>
             ))}

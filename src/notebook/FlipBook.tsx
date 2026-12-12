@@ -12,8 +12,8 @@ const EDGES_H = 'repeating-linear-gradient(0deg, #fffaf2 0 1.2px, #ead9c6 1.2px 
 /** One half of the book's body (back board + page-edge block) under a page. */
 function Stack({ x, y, w, h, side, k }: { x: number; y: number; w: number; h: number; side: 'left' | 'right'; k: number }) {
   const out = side === 'right' ? 1 : -1
-  const edge = 5 * k
-  const board = 9 * k
+  const edge = 12 * k
+  const board = 16 * k
   return (
     <div aria-hidden className="absolute" style={{ left: x, top: y, width: w, height: h }}>
       <div
@@ -37,6 +37,94 @@ function Stack({ x, y, w, h, side, k }: { x: number; y: number; w: number; h: nu
   )
 }
 
+export interface TabItem {
+  id: string
+  label: string
+  color: string
+  page: number
+}
+
+function Tabs({
+  style,
+  items,
+  rect,
+  k,
+  spine,
+  current,
+  showLeft,
+  onGo,
+}: {
+  style: 'side' | 'top' | 'washi'
+  items: TabItem[]
+  rect: PageRect
+  k: number
+  spine: number
+  current: number
+  showLeft: boolean
+  onGo: (p: number) => void
+}) {
+  const n = Math.max(items.length, 1)
+  const rightIdx = current % 2 === 1 ? current + 1 : current
+  return (
+    <>
+      {items.map((t, i) => {
+        const ahead = current === 0 || t.page >= rightIdx
+        if (!ahead && !showLeft) return null
+        const onRight = ahead
+        if (style === 'top') {
+          const slot = (NB_W - 40) / n
+          const w = Math.min(70, slot - 4)
+          const x = onRight ? spine + (20 + i * slot) * k : spine - rect.pageWidth + (20 + i * slot) * k
+          return (
+            <button
+              key={t.id}
+              onClick={() => onGo(t.page)}
+              title={t.label}
+              className="pointer-events-auto absolute flex items-start justify-center overflow-hidden rounded-t-md font-bold text-cocoa shadow-[0_-1px_2px_rgb(0_0_0/0.15)] transition hover:-translate-y-0.5"
+              style={{ left: x, top: rect.top - 20 * k, width: w * k, height: 24 * k, background: t.color, fontSize: 8.5 * k, paddingTop: 3 * k }}
+            >
+              <span className="truncate px-1">{t.label}</span>
+            </button>
+          )
+        }
+        const slot = Math.min(58, (NB_H - 50) / n)
+        const y = rect.top + (26 + i * slot) * k
+        const h = (slot - 5) * k
+        const out = (style === 'washi' ? 30 : 26) * k
+        const x = onRight ? spine + rect.pageWidth - 4 * k : spine - rect.pageWidth - out + 4 * k
+        const washi = style === 'washi'
+        return (
+          <button
+            key={t.id}
+            onClick={() => onGo(t.page)}
+            title={t.label}
+            className={`pointer-events-auto absolute flex items-center justify-center overflow-hidden transition ${onRight ? 'hover:translate-x-0.5' : 'hover:-translate-x-0.5'} ${washi ? 'washi' : ''}`}
+            style={{
+              left: x,
+              top: y,
+              width: out,
+              height: h,
+              background: washi ? undefined : t.color,
+              ['--tape' as string]: t.color,
+              borderRadius: washi ? 0 : onRight ? `0 ${7 * k}px ${7 * k}px 0` : `${7 * k}px 0 0 ${7 * k}px`,
+              boxShadow: washi ? undefined : onRight ? '2px 1px 2px rgb(0 0 0 / 0.18)' : '-2px 1px 2px rgb(0 0 0 / 0.18)',
+              transform: washi ? `rotate(${onRight ? 2 : -2}deg)` : undefined,
+              opacity: washi ? 0.95 : 1,
+            }}
+          >
+            <span
+              className={`whitespace-nowrap text-cocoa ${washi ? 'font-hand' : 'font-sans font-bold'}`}
+              style={{ writingMode: 'vertical-rl', transform: onRight ? undefined : 'rotate(180deg)', fontSize: (washi ? 12 : 8.5) * k, maxHeight: h - 4 }}
+            >
+              {t.label}
+            </span>
+          </button>
+        )
+      })}
+    </>
+  )
+}
+
 const INTERACTIVE = '[data-interactive],input,textarea,button,select,a,label,[contenteditable]'
 
 export function FlipBook({
@@ -46,6 +134,9 @@ export function FlipBook({
   editMode = false,
   onPage,
   goToRef,
+  tilt = 9,
+  tabs,
+  tabStyle = 'none',
 }: {
   pages: PageDef[]
   binding: BindingId
@@ -53,6 +144,9 @@ export function FlipBook({
   editMode?: boolean
   onPage?: (i: number, count: number) => void
   goToRef?: React.MutableRefObject<((page: number) => void) | null>
+  tilt?: number
+  tabs?: TabItem[]
+  tabStyle?: 'none' | 'side' | 'top' | 'washi'
 }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const pfRef = useRef<PageFlip | null>(null)
@@ -159,7 +253,7 @@ export function FlipBook({
   const shift = rect && !isPortrait ? (page === 0 ? -rect.pageWidth / 2 : page === last ? rect.pageWidth / 2 : 0) : 0
 
   return (
-    <div className="relative w-full transition-transform duration-700 ease-out" style={{ transform: `translateX(${shift}px)` }}>
+    <div className="relative w-full transition-transform duration-700 ease-out" style={{ transform: `translateX(${shift}px) perspective(2200px) rotateX(${tilt}deg)`, transformOrigin: '50% 70%' }}>
       {/* body of the book underneath */}
       {rect && (
         <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -191,6 +285,21 @@ export function FlipBook({
       {rect && (
         <div aria-hidden className="pointer-events-none absolute z-[2]" style={{ left: spine, top: rect.top, transform: mirrored ? 'scaleX(-1)' : undefined }}>
           <BindingLayer id={binding} height={NB_H} mode={mode} layer="front" scale={k} />
+        </div>
+      )}
+
+      {rect && tabs && tabStyle !== 'none' && (
+        <div className="pointer-events-none absolute inset-0 z-[3]">
+          <Tabs
+            style={tabStyle}
+            items={tabs}
+            rect={rect}
+            k={k}
+            spine={spine}
+            current={page}
+            showLeft={showLeft}
+            onGo={(p) => pfRef.current?.flip(p)}
+          />
         </div>
       )}
 

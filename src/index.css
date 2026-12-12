@@ -193,3 +193,26 @@ body {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* ---------- Sticker peel ---------- */
+@keyframes peel-lift {
+  0% { transform: none; filter: drop-shadow(1px 2px 1px rgb(80 20 30 / 0.25)); }
+  45% { transform: perspective(320px) rotate3d(1, -1, 0, 38deg) translate(-3px, -6px) scale(1.06); filter: drop-shadow(6px 10px 6px rgb(80 20 30 / 0.3)); }
+  100% { transform: perspective(320px) rotate3d(1, -1, 0, 10deg) translate(0, -46px) scale(1.18); opacity: 0; filter: drop-shadow(8px 16px 8px rgb(80 20 30 / 0.25)); }
+}
+@keyframes peel-corner {
+  0% { width: 0; height: 0; }
+  45% { width: 62%; height: 62%; }
+  100% { width: 62%; height: 62%; opacity: 0; }
+}
+.animate-peel { animation: peel-lift 0.85s cubic-bezier(0.4, 0, 0.2, 1) forwards; transform-origin: 20% 20%; }
+.peel-corner {
+  position: absolute; right: 0; bottom: 0; width: 0; height: 0;
+  background: linear-gradient(135deg, transparent 49%, rgb(255 255 255 / 0.98) 50%, #f1dfe4 72%, #d9bcc4 100%);
+  border-top-left-radius: 40% 40%;
+  box-shadow: -3px -3px 6px rgb(80 20 30 / 0.2);
+  animation: peel-corner 0.85s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@media print {
+  body.printing-sheet > *:not(#print-sheet) { display: none !important; }
+}

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Doily } from '../components/Doily'
+import { LaceTrim } from '../components/LaceTrim'
 import { LetterTiles } from '../components/LetterTiles'
 
 export const NB_W = 360
@@ -55,8 +56,8 @@ export function CoverArt({
         className="absolute inset-0"
         style={{ background: 'linear-gradient(135deg, rgb(255 255 255 / 0.22), transparent 40%, transparent 70%, rgb(60 10 20 / 0.12))' }}
       />
-      <div className="lace absolute inset-x-0 top-0" />
-      <div className="lace lace-bottom absolute inset-x-0 bottom-0" />
+      <LaceTrim className="absolute inset-x-0 -top-1" />
+      <LaceTrim flip className="absolute inset-x-0 -bottom-1" />
 
       {/* doily with cut-out letter tiles */}
       <div className="absolute left-1/2 w-[316px] -translate-x-[47%]" style={{ top: comingSoon ? 64 : 82 }}>

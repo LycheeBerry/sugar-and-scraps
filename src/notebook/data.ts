@@ -6,7 +6,74 @@ export interface Category {
   id: string
   name: string
   icon: PixelIconId
+  color: string
 }
+
+export type Layout = 'spread' | 'single' | 'card'
+export type TabStyle = 'none' | 'side' | 'top' | 'washi'
+
+export const LAYOUTS: Record<Layout, { label: string; blurb: string }> = {
+  spread: { label: 'Classic spread', blurb: 'Ingredients on the left page, method on the right.' },
+  single: { label: 'One page, split', blurb: 'Each recipe on one page: ingredients up top, method below.' },
+  card: { label: 'Recipe cards', blurb: 'A taped-in recipe card with a photo spot on each page.' },
+}
+
+export const TAB_STYLES: Record<TabStyle, string> = { none: 'No tabs', side: 'Side tabs', top: 'Top tabs', washi: 'Washi tabs' }
+
+export type Font = 'hand' | 'serif' | 'script' | 'sans' | 'bubble'
+export const FONTS: Record<Font, { label: string; css: string }> = {
+  hand: { label: 'Handwritten', css: "'Caveat', cursive" },
+  serif: { label: 'Serif', css: "'DM Serif Display', serif" },
+  script: { label: 'Script', css: "'Great Vibes', cursive" },
+  sans: { label: 'Rounded', css: "'Nunito', sans-serif" },
+  bubble: { label: 'Bubbly', css: "'Cherry Bomb One', sans-serif" },
+}
+
+export type Torn = 'none' | 'top' | 'bottom' | 'outer'
+export type TextOutline = 'none' | 'sticker' | 'outlined'
+
+export interface DecorItem {
+  id: string
+  kind: 'text' | 'sticker'
+  x: number
+  y: number
+  w: number
+  h: number
+  rot: number
+  z: number
+  locked?: boolean
+  // text
+  text?: string
+  font?: Font
+  size?: number
+  color?: string
+  bold?: boolean
+  italic?: boolean
+  align?: 'left' | 'center' | 'right'
+  outline?: TextOutline
+  // sticker
+  stickerId?: string
+  border?: boolean
+}
+
+export interface PageDecor {
+  color?: string
+  torn?: Torn
+  items: DecorItem[]
+}
+
+export interface Sticker {
+  id: string
+  /** die-cut version with a white border */
+  withBorder: string
+  /** original artwork, no border */
+  plain: string
+  /** natural aspect ratio (w / h) */
+  ratio: number
+}
+
+export const PAGE_COLORS = ['#fff8ef', '#ffffff', '#fde4ec', '#fbe7a1', '#d8f0e3', '#dfeaf8', '#ece3f7', '#f4e1cf']
+export const INK_COLORS = ['#6b4148', '#d63a4f', '#f48fb1', '#3f7f5f', '#4f78b5', '#8a63c2', '#ffffff', '#2b2b2b']
 
 export interface Recipe {
   id: string
@@ -34,6 +101,8 @@ export interface Appearance {
   gingham: GinghamColor
   paper: Paper
   title: CoverTitle
+  layout: Layout
+  tabs: TabStyle
 }
 
 export interface Profile {
@@ -43,13 +112,29 @@ export interface Profile {
   favorite: string
 }
 
+export const TAB_COLORS = ['#f7a8c0', '#fbd34d', '#9fd8b8', '#a9cdf0', '#d4bdf0', '#f6b48f', '#f3c4d4', '#c8e6a0']
+
 export const CATEGORIES: Category[] = [
-  { id: 'breakfast', name: 'Breakfast', icon: 'egg' },
-  { id: 'breads', name: 'Breads & Baking', icon: 'toast' },
-  { id: 'mains', name: 'Mains', icon: 'onigiri' },
-  { id: 'fruity', name: 'Fruity Treats', icon: 'strawberry' },
-  { id: 'desserts', name: 'Desserts', icon: 'cupcake' },
-  { id: 'drinks', name: 'Drinks', icon: 'teacup' },
+  { id: 'breakfast', name: 'Breakfast', icon: 'egg', color: TAB_COLORS[1] },
+  { id: 'breads', name: 'Breads & Baking', icon: 'toast', color: TAB_COLORS[5] },
+  { id: 'mains', name: 'Mains', icon: 'onigiri', color: TAB_COLORS[2] },
+  { id: 'fruity', name: 'Fruity Treats', icon: 'strawberry', color: TAB_COLORS[0] },
+  { id: 'desserts', name: 'Desserts', icon: 'cupcake', color: TAB_COLORS[4] },
+  { id: 'drinks', name: 'Drinks', icon: 'teacup', color: TAB_COLORS[3] },
+]
+
+/** Suggestions offered in the setup flow. */
+export const DISH_SUGGESTIONS: { name: string; icon: PixelIconId }[] = [
+  { name: 'Breakfast', icon: 'egg' },
+  { name: 'Pasta', icon: 'onigiri' },
+  { name: 'Lunch', icon: 'onigiri' },
+  { name: 'Dinner', icon: 'chef' },
+  { name: 'Soups', icon: 'teacup' },
+  { name: 'Salads', icon: 'strawberry' },
+  { name: 'Baking', icon: 'toast' },
+  { name: 'Desserts', icon: 'cupcake' },
+  { name: 'Snacks', icon: 'cherry' },
+  { name: 'Drinks', icon: 'teacup' },
 ]
 
 export const SAMPLE_RECIPES: Recipe[] = [
@@ -127,5 +212,5 @@ export const SAMPLE_RECIPES: Recipe[] = [
   },
 ]
 
-export const DEFAULT_APPEARANCE: Appearance = { binding: 'coil', gingham: 'cherry', paper: 'lined', title: DEFAULT_TITLE }
+export const DEFAULT_APPEARANCE: Appearance = { binding: 'coil', gingham: 'cherry', paper: 'lined', title: DEFAULT_TITLE, layout: 'spread', tabs: 'side' }
 export const DEFAULT_PROFILE: Profile = { name: '', avatar: 'chef', level: 'home cook', favorite: 'strawberry shortcake' }
