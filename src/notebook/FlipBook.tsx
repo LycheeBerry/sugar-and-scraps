@@ -65,33 +65,53 @@ function Tabs({
 }) {
   const n = Math.max(items.length, 1)
   const rightIdx = current % 2 === 1 ? current + 1 : current
+  const isAhead = (t: TabItem) => current === 0 || t.page >= rightIdx
+  // How deep in the page stack each tab sits: the nearest page is 0.
+  const ahead = items.filter(isAhead).sort((a, b) => a.page - b.page)
+  const behind = items.filter((t) => !isAhead(t)).sort((a, b) => b.page - a.page)
+  const depthOf = (t: TabItem) => (isAhead(t) ? ahead.indexOf(t) : behind.indexOf(t))
   return (
     <>
       {items.map((t, i) => {
-        const ahead = current === 0 || t.page >= rightIdx
-        if (!ahead && !showLeft) return null
-        const onRight = ahead
+        const onRight = isAhead(t)
+        if (!onRight && !showLeft) return null
+        const depth = depthOf(t)
+        const dx = Math.min(depth, 6) * 2.4 * k
+        const dy = Math.min(depth, 6) * 1.4 * k
+        const zIndex = 50 - depth
+        const shade = `brightness(${1 - Math.min(depth, 6) * 0.025})`
         if (style === 'top') {
           const slot = (NB_W - 40) / n
-          const w = Math.min(70, slot - 4)
-          const x = onRight ? spine + (20 + i * slot) * k : spine - rect.pageWidth + (20 + i * slot) * k
+          const w = Math.min(74, slot + 8)
+          const x = onRight ? spine + (16 + i * slot) * k : spine - rect.pageWidth + (16 + i * slot) * k
           return (
             <button
               key={t.id}
               onClick={() => onGo(t.page)}
               title={t.label}
               className="pointer-events-auto absolute flex items-start justify-center overflow-hidden rounded-t-md font-bold text-cocoa shadow-[0_-1px_2px_rgb(0_0_0/0.15)] transition hover:-translate-y-0.5"
-              style={{ left: x, top: rect.top - 20 * k, width: w * k, height: 24 * k, background: t.color, fontSize: 8.5 * k, paddingTop: 3 * k }}
+              style={{
+                left: x + dy * (onRight ? 1 : -1),
+                top: rect.top - 20 * k - dx,
+                width: w * k,
+                height: 24 * k,
+                background: t.color,
+                fontSize: 8.5 * k,
+                paddingTop: 3 * k,
+                zIndex,
+                filter: shade,
+              }}
             >
               <span className="truncate px-1">{t.label}</span>
             </button>
           )
         }
-        const slot = Math.min(58, (NB_H - 50) / n)
-        const y = rect.top + (26 + i * slot) * k
-        const h = (slot - 5) * k
+        // cascade down the fore-edge, each tab a little lower than the one before
+        const slot = Math.min(62, (NB_H - 60) / n)
+        const y = rect.top + (24 + i * slot) * k + dy
+        const h = slot * 1.12 * k
         const out = (style === 'washi' ? 30 : 26) * k
-        const x = onRight ? spine + rect.pageWidth - 4 * k : spine - rect.pageWidth - out + 4 * k
+        const x = onRight ? spine + rect.pageWidth - 4 * k + dx : spine - rect.pageWidth - out + 4 * k - dx
         const washi = style === 'washi'
         return (
           <button
@@ -110,11 +130,13 @@ function Tabs({
               boxShadow: washi ? undefined : onRight ? '2px 1px 2px rgb(0 0 0 / 0.18)' : '-2px 1px 2px rgb(0 0 0 / 0.18)',
               transform: washi ? `rotate(${onRight ? 2 : -2}deg)` : undefined,
               opacity: washi ? 0.95 : 1,
+              zIndex,
+              filter: shade,
             }}
           >
             <span
               className={`whitespace-nowrap text-cocoa ${washi ? 'font-hand' : 'font-sans font-bold'}`}
-              style={{ writingMode: 'vertical-rl', transform: onRight ? undefined : 'rotate(180deg)', fontSize: (washi ? 12 : 8.5) * k, maxHeight: h - 4 }}
+              style={{ writingMode: 'vertical-rl', transform: onRight ? undefined : 'rotate(180deg)', fontSize: Math.min((washi ? 12 : 8.5) * k, (h - 8 * k) / (t.label.length * (washi ? 0.5 : 0.62))), maxHeight: h - 4, overflow: 'hidden', textOverflow: 'ellipsis' }}
             >
               {t.label}
             </span>
@@ -249,11 +271,13 @@ export function FlipBook({
   const showRight = isPortrait || page < last
   const showLeft = !isPortrait && page > 0
 
+  // Tilted while closed so you can see its depth; face-on once it's open, so it's easy to read.
+  const angle = mode === 'open' ? 0 : tilt
   // Keep a closed book centred; slide over as it opens.
   const shift = rect && !isPortrait ? (page === 0 ? -rect.pageWidth / 2 : page === last ? rect.pageWidth / 2 : 0) : 0
 
   return (
-    <div className="relative w-full transition-transform duration-700 ease-out" style={{ transform: `translateX(${shift}px) perspective(2200px) rotateX(${tilt}deg)`, transformOrigin: '50% 70%' }}>
+    <div className="relative w-full transition-transform duration-[900ms] ease-out" style={{ transform: `translateX(${shift}px) perspective(2200px) rotateX(${angle}deg)`, transformOrigin: '50% 70%' }}>
       {/* body of the book underneath */}
       {rect && (
         <div aria-hidden className="pointer-events-none absolute inset-0">

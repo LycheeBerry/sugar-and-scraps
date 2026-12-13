@@ -1,4 +1,5 @@
 import { useCallback, useMemo, type CSSProperties, type ReactNode } from 'react'
+import { CONTENTS_PAGE } from '../notebook/book'
 import { BINDING_IDS, BINDINGS } from '../notebook/bindings'
 import { GINGHAM, LAYOUTS, TAB_STYLES, type GinghamColor, type Layout, type Paper, type TabStyle } from '../notebook/data'
 import { PagePanel, SelectionPanel } from '../notebook/EditorPanel'
@@ -148,7 +149,7 @@ function Cookbook() {
             <button onClick={() => nb.goTo(Math.max(0, nb.current - 1))} className="rounded-full bg-white px-3 py-1.5 text-sm font-bold text-gingham ring-1 ring-petal hover:bg-petal/40" aria-label="previous page">
               ←
             </button>
-            <button onClick={() => nb.goTo(2)} className="rounded-full bg-white px-3 py-1.5 text-sm font-bold text-gingham ring-1 ring-petal hover:bg-petal/40">
+            <button onClick={() => nb.goTo(CONTENTS_PAGE)} className="rounded-full bg-white px-3 py-1.5 text-sm font-bold text-gingham ring-1 ring-petal hover:bg-petal/40">
               contents
             </button>
             <button onClick={() => nb.goTo(nb.current + 2)} className="rounded-full bg-white px-3 py-1.5 text-sm font-bold text-gingham ring-1 ring-petal hover:bg-petal/40" aria-label="next page">

@@ -2,8 +2,10 @@ import type { Category, Layout, Recipe } from './data'
 
 export type EntryKind =
   | 'cover'
+  | 'inside-front'
   | 'profile'
   | 'contents'
+  | 'contents-list'
   | 'recipe-left'
   | 'recipe-right'
   | 'recipe-single'
@@ -22,6 +24,9 @@ export interface Entry {
   extraId?: string
 }
 
+/** Page index of the contents spread (left page). */
+export const CONTENTS_PAGE = 3
+
 export interface BookLayout {
   entries: Entry[]
   recipePage: Record<string, number>
@@ -34,8 +39,10 @@ export function layoutBook(categories: Category[], recipes: Recipe[], extraPages
   const entries: Entry[] = []
   const push = (e: Omit<Entry, 'side'>) => entries.push({ ...e, side: entries.length % 2 === 1 ? 'left' : 'right' })
   push({ key: 'cover', kind: 'cover' })
+  push({ key: 'inside-front', kind: 'inside-front' })
   push({ key: 'profile', kind: 'profile' })
   push({ key: 'contents', kind: 'contents' })
+  push({ key: 'contents-list', kind: 'contents-list' })
 
   const recipePage: Record<string, number> = {}
   const sectionPage: Record<string, number> = {}

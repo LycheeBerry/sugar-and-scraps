@@ -1,13 +1,15 @@
-import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { Doily } from '../components/Doily'
 import { LaceTrim } from '../components/LaceTrim'
 import { CoverArt } from './CoverArt'
-import type { Entry } from './book'
+import { CONTENTS_PAGE, type Entry } from './book'
+import { cleanCode, DEMO_BOOKS, SAMPLE_CODE, type BookPreview } from './codes'
 import { type Paper as PaperKind, type Recipe } from './data'
 import { DecorLayer, tornClip } from './Decor'
 import { Editable, EditableList } from './Editable'
-import { PIXEL_ICON_IDS, PixelIcon, type PixelIconId } from './pixel'
+import { Avatar, isCharacter, PIXEL_ICON_IDS, PixelIcon, type PixelIconId } from './pixel'
+import { printCards } from './print'
 import { useNotebook } from './store'
 
 export interface PageDef {
@@ -58,6 +60,7 @@ function Paper({
   return (
     <div
       data-page-root
+      data-page-key={pageKey}
       className="relative h-full w-full"
       style={{ background: torn ? '#eadcc9' : undefined }}
       onPointerDown={() => {
@@ -165,37 +168,37 @@ function SignInCard() {
 
 function ProfileCard() {
   const auth = useAuth()
-  const { profile, setProfile, setSignedIn, recipes, categories, mode } = useNotebook()
-  const sections = categories.length
+  const { profile, setProfile, setSignedIn, recipes, categories, mode, code } = useNotebook()
+  const edit = mode === 'edit'
   return (
-    <div className="w-full rotate-[-1deg] rounded-md bg-white px-5 py-5 text-center shadow-[0_6px_14px_-6px_rgb(90_20_35/0.45)]">
-      <p className="font-script text-[1.9rem] leading-none text-[#c4314c]">this book belongs to</p>
-      <div className={`relative mx-auto ${mode === 'edit' ? 'mt-2 h-[72px] w-[72px]' : 'mt-3 h-[96px] w-[96px]'}`}>
-        <Doily className="absolute inset-[-14px]" color="#fde4ec" />
-        <div className="absolute inset-[10px] flex items-center justify-center rounded-full bg-white ring-2 ring-petal">
-          <PixelIcon id={profile.avatar} size={mode === 'edit' ? 40 : 52} />
-        </div>
+    <div className="relative w-full text-center">
+      <p className="font-script text-[2.1rem] leading-none text-[#c4314c]">this book belongs to</p>
+      <div className={`relative mx-auto grid place-items-center ${edit ? 'mt-3 h-[84px]' : 'mt-5 h-[110px]'}`}>
+        {!isCharacter(profile.avatar) && <Doily className="absolute h-full" color="#fde4ec" />}
+        <Avatar id={profile.avatar} size={edit ? 44 : 60} className="relative" />
       </div>
-      <p className="font-serif mt-3 text-2xl text-gingham">
+      <p className="font-serif mt-3 text-[28px] leading-[30px] text-gingham">
         <Editable value={profile.name || 'cook'} onChange={(v) => setProfile({ name: v })} />
       </p>
-      <div className="font-hand mt-1 text-lg leading-6 text-cocoa">
-        <p>
-          <Editable value={profile.level} onChange={(v) => setProfile({ level: v })} />
-        </p>
-        <p>
-          ♡ favourite: <Editable value={profile.favorite} onChange={(v) => setProfile({ favorite: v })} />
-        </p>
-      </div>
-      <div className={`font-sans flex justify-center gap-5 text-xs text-cocoa/70 ${mode === 'edit' ? 'mt-1' : 'mt-3'}`}>
+      <span className="font-sans relative mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#ffe3ec] px-3 py-[3px] text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#c4314c] ring-1 ring-[#f7a8c0]">
+        <PixelIcon id="chef" size={14} />
+        <Editable value={profile.level} onChange={(v) => setProfile({ level: v })} />
+      </span>
+      <p className="font-hand mt-3 text-[20px] leading-6 text-[#e0607e]">
+        favorite dish: <Editable value={profile.favorite} onChange={(v) => setProfile({ favorite: v })} placeholder="add one" />
+      </p>
+      <div className="font-sans mt-3 flex justify-center gap-6 text-xs text-cocoa/70">
         <span>
           <b className="block text-lg text-gingham">{recipes.length}</b>recipes
         </span>
         <span>
-          <b className="block text-lg text-gingham">{sections}</b>sections
+          <b className="block text-lg text-gingham">{categories.length}</b>sections
         </span>
       </div>
-      {mode === 'edit' && (
+      <p className="font-sans mx-auto mt-3 w-fit rounded-md border border-dashed border-[#f7a8c0] bg-white/80 px-3 py-1 text-[11px] text-cocoa/60">
+        cookbook code <b className="ml-1 font-mono text-[13px] tracking-wider text-gingham">{code}</b>
+      </p>
+      {edit && (
         <div data-interactive className="mt-2 border-t border-dashed border-petal pt-2">
           <p className="font-sans mb-1.5 text-[11px] font-bold uppercase tracking-widest text-cocoa/50">pick an avatar</p>
           <div className="flex flex-wrap justify-center gap-1">
@@ -214,7 +217,7 @@ function ProfileCard() {
       )}
       <button
         data-interactive
-        className="font-hand mt-2 text-base text-cocoa/60 underline decoration-wavy underline-offset-4 hover:text-cherry"
+        className="font-hand mt-1 text-base text-cocoa/50 underline decoration-wavy underline-offset-4 hover:text-cherry"
         onClick={async () => {
           setSignedIn(false)
           if (auth.mode === 'supabase') await auth.signOut()
@@ -230,10 +233,91 @@ function ProfilePage() {
   const auth = useAuth()
   const { signedIn } = useNotebook()
   const isIn = auth.mode === 'supabase' ? !!auth.email && signedIn : signedIn
-  return <Endpaper>{isIn ? <ProfileCard /> : <SignInCard />}</Endpaper>
+  return (
+    <Paper side="right" pageKey="profile" bare>
+      <div className="absolute inset-y-0 left-[62px] right-6 flex flex-col justify-center pb-4">{isIn ? <ProfileCard /> : <SignInCard />}</div>
+    </Paper>
+  )
 }
 
-/* ---------- page 2: contents ---------- */
+/* ---------- inside of the front cover: find a cookbook by code ---------- */
+
+function InsideFront() {
+  const nb = useNotebook()
+  const [q, setQ] = useState('')
+  const [found, setFound] = useState<BookPreview | null | 'none'>(null)
+
+  function search(e: FormEvent) {
+    e.preventDefault()
+    const c = cleanCode(q)
+    if (!c) return
+    if (c === nb.code) {
+      return setFound({
+        code: nb.code,
+        chef: nb.profile.name || 'you',
+        avatar: nb.profile.avatar,
+        level: nb.profile.level,
+        mine: true,
+        sections: nb.categories.map((cat) => ({ name: cat.name, icon: cat.icon, recipes: nb.recipes.filter((r) => r.category === cat.id).map((r) => r.title) })),
+      })
+    }
+    setFound(DEMO_BOOKS.find((b) => b.code === c) ?? 'none')
+  }
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#fdf3f4]" style={{ borderRadius: '4px 12px 12px 4px' }}>
+      <div className="gingham-red absolute inset-0 opacity-40" style={{ '--check': '18px' } as CSSProperties} />
+      <div className="absolute inset-0" style={{ boxShadow: 'inset -18px 0 22px -12px rgb(60 10 20 / 0.35), inset 0 0 0 10px rgb(255 255 255 / 0.18)' }} />
+      <div className="absolute inset-x-7 top-1/2 -translate-y-1/2">
+        <div className="relative rotate-[1.2deg] rounded-sm bg-white px-5 pb-5 pt-6 text-center shadow-[0_8px_16px_-8px_rgb(90_20_35/0.5)]">
+          <span className="washi absolute -top-3 left-6 block h-6 w-20 -rotate-6" style={{ '--tape': '#f7a8c0' } as CSSProperties} />
+          <span className="washi absolute -top-3 right-6 block h-6 w-20 rotate-6" style={{ '--tape': '#a9cdf0' } as CSSProperties} />
+          <p className="font-script text-[2rem] leading-none text-[#c4314c]">peek in a friend’s book</p>
+          <p className="font-hand mt-1 text-lg leading-5 text-cocoa/70">type their cookbook code, no usernames needed</p>
+          <form onSubmit={search} data-interactive className="mt-3 flex gap-1.5">
+            <input
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value.toUpperCase())
+                setFound(null)
+              }}
+              placeholder="PEACH-4K7Q"
+              aria-label="cookbook code"
+              className="font-mono min-w-0 flex-1 rounded-lg border-2 border-dashed border-petal bg-[#fffafb] px-2 py-1.5 text-center text-sm tracking-[0.2em] text-cocoa outline-none placeholder:text-cocoa/25 focus:border-bubblegum"
+            />
+            <button className="font-serif rounded-lg bg-gingham px-3 text-white shadow-[0_3px_0_#9c2236] active:translate-y-px">find</button>
+          </form>
+          {found === 'none' && <p className="font-hand mt-3 text-lg text-cherry">no cookbook with that code yet</p>}
+          {found && found !== 'none' && (
+            <div className="animate-rise mt-3 rounded-md bg-[#fff6f8] p-3 text-left ring-1 ring-petal">
+              <div className="flex items-center gap-3">
+                <Avatar id={found.avatar} size={30} />
+                <div className="leading-tight">
+                  <p className="font-serif text-lg text-gingham">{found.mine ? 'this is your book!' : `${found.chef}’s cookbook`}</p>
+                  <p className="font-sans text-[11px] text-cocoa/60">
+                    {found.sections.length} sections · {found.sections.reduce((n, x) => n + x.recipes.length, 0)} recipes
+                  </p>
+                </div>
+              </div>
+              <ul className="font-hand mt-2 max-h-[92px] space-y-0.5 overflow-auto text-[16px] leading-5 text-cocoa">
+                {found.sections.map((sec) => (
+                  <li key={sec.name} className="flex items-center gap-1.5">
+                    <PixelIcon id={sec.icon} size={14} />
+                    <b className="shrink-0 whitespace-nowrap font-normal text-gingham">{sec.name}</b>
+                    <span className="truncate text-cocoa/60">{sec.recipes.join(', ') || 'empty'}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="font-sans mt-3 text-[10px] text-cocoa/45">try {SAMPLE_CODE} or MOCHI-7Q2K</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- contents spread: sections (left) and recipes (right) ---------- */
 
 function Leader({ title, page, onClick }: { title: ReactNode; page: number; onClick: () => void }) {
   return (
@@ -247,54 +331,18 @@ function Leader({ title, page, onClick }: { title: ReactNode; page: number; onCl
 
 function ContentsPage() {
   const nb = useNotebook()
-  const { categories, recipes, book, goTo, mode } = nb
-  const [cat, setCat] = useState<string | null>(null)
-  const current = categories.find((c) => c.id === cat)
+  const { categories, recipes, mode, contentsCat, setContentsCat } = nb
   const edit = mode === 'edit'
-
-  if (current) {
-    const list = recipes.filter((r) => r.category === current.id)
-    return (
-      <Paper side="right" page={2} center pageKey="contents">
-        <button data-interactive onClick={() => setCat(null)} className="text-base text-cocoa/60 hover:text-cherry">
-          ← all sections
-        </button>
-        <div className="mt-1 flex items-center justify-center gap-2">
-          <PixelIcon id={current.icon} size={26} />
-          <h2 className="font-serif text-[28px] leading-[28px] text-gingham">{current.name}</h2>
-        </div>
-        <div className="mx-auto mt-[28px] w-[86%]">
-          {list.map((r) => (
-            <Leader key={r.id} title={r.title} page={book.recipePage[r.id]} onClick={() => goTo(book.recipePage[r.id])} />
-          ))}
-          {list.length === 0 && <p className="text-cocoa/50">nothing here yet</p>}
-          {edit && (
-            <button
-              data-interactive
-              className="mt-2 text-bubblegum hover:text-cherry"
-              onClick={() => {
-                const last = list.length ? book.recipePage[list[list.length - 1].id] + (nb.appearance.layout === 'spread' ? 2 : 1) : (book.sectionPage[current.id] ?? book.entries.length - 4)
-                nb.queueJump(last)
-                nb.addRecipe(current.id)
-              }}
-            >
-              + add a recipe
-            </button>
-          )}
-        </div>
-      </Paper>
-    )
-  }
-
   const cycleIcon = (icon: PixelIconId) => PIXEL_ICON_IDS[(PIXEL_ICON_IDS.indexOf(icon) + 1) % PIXEL_ICON_IDS.length]
 
   return (
-    <Paper side="right" page={2} center pageKey="contents">
+    <Paper side="left" page={CONTENTS_PAGE} center pageKey="contents">
       <h2 className="font-serif text-[34px] leading-[28px] text-gingham">Contents</h2>
       <p className="font-script mt-1 text-[22px] leading-[28px] text-[#c4314c]">what are we making?</p>
       <ul className="mt-[14px]">
         {categories.map((c) => {
           const n = recipes.filter((r) => r.category === c.id).length
+          const on = c.id === contentsCat
           return (
             <li key={c.id} className="flex items-center justify-center gap-2 py-[2px]">
               {edit ? (
@@ -310,10 +358,15 @@ function ContentsPage() {
                   </button>
                 </>
               ) : (
-                <button data-interactive onClick={() => setCat(c.id)} className="group inline-flex items-center gap-2 hover:text-cherry">
-                  <PixelIcon id={c.icon} size={22} className="transition group-hover:-rotate-6 group-hover:scale-110" />
-                  <span className="text-[23px] leading-[24px]">{c.name}</span>
-                  <span className="font-sans text-xs text-cocoa/40">{n}</span>
+                <button
+                  data-interactive
+                  onClick={() => setContentsCat(c.id)}
+                  className={`group relative inline-flex items-center gap-2 rounded-full px-2 transition hover:text-cherry ${on ? 'text-cherry' : ''}`}
+                >
+                  {on && <span className="absolute inset-x-0 bottom-[3px] h-[9px] -rotate-1 rounded-full bg-[#ffd0dc]/80" />}
+                  <PixelIcon id={c.icon} size={22} className="relative transition group-hover:-rotate-6 group-hover:scale-110" />
+                  <span className="relative text-[23px] leading-[24px]">{c.name}</span>
+                  <span className="font-sans relative text-xs text-cocoa/40">{n}</span>
                 </button>
               )}
             </li>
@@ -325,7 +378,48 @@ function ContentsPage() {
           + add a section
         </button>
       )}
-      {edit && <p className="font-sans mt-2 text-[11px] leading-4 text-cocoa/50">switch to view mode, then tap a section to add recipes to it</p>}
+    </Paper>
+  )
+}
+
+function ContentsList() {
+  const nb = useNotebook()
+  const { categories, recipes, book, goTo, mode, contentsCat } = nb
+  const current = categories.find((c) => c.id === contentsCat)
+  const list = current ? recipes.filter((r) => r.category === current.id) : []
+  return (
+    <Paper side="right" page={CONTENTS_PAGE + 1} center pageKey="contents-list">
+      {current ? (
+        <>
+          <div key={current.id} className="animate-rise">
+            <div className="flex items-center justify-center gap-2">
+              <PixelIcon id={current.icon} size={26} />
+              <h2 className="font-serif text-[28px] leading-[28px] text-gingham">{current.name}</h2>
+            </div>
+            <div className="mx-auto mt-[28px] w-[86%]">
+              {list.map((r) => (
+                <Leader key={r.id} title={r.title} page={book.recipePage[r.id]} onClick={() => goTo(book.recipePage[r.id])} />
+              ))}
+              {list.length === 0 && <p className="text-cocoa/50">nothing here yet</p>}
+            </div>
+          </div>
+          {mode === 'edit' && (
+            <button
+              data-interactive
+              className="mt-2 text-bubblegum hover:text-cherry"
+              onClick={() => {
+                const last = list.length ? book.recipePage[list[list.length - 1].id] + (nb.appearance.layout === 'spread' ? 2 : 1) : (book.sectionPage[current.id] ?? book.entries.length - 4)
+                nb.queueJump(last)
+                nb.addRecipe(current.id)
+              }}
+            >
+              + add a recipe
+            </button>
+          )}
+        </>
+      ) : (
+        <p className="text-cocoa/50">add a section to get started</p>
+      )}
     </Paper>
   )
 }
@@ -339,7 +433,7 @@ function RecipeHeader({ r }: { r: Recipe }) {
     <div className="flex items-center gap-2">
       {cat && <PixelIcon id={cat.icon} size={22} />}
       <span className="font-sans text-[11px] font-bold uppercase tracking-widest text-cocoa/45">{cat?.name}</span>
-      <button data-interactive onClick={() => goTo(2)} className="font-sans ml-auto text-[11px] text-cocoa/45 hover:text-cherry">
+      <button data-interactive onClick={() => goTo(CONTENTS_PAGE)} className="font-sans ml-auto text-[11px] text-cocoa/45 hover:text-cherry">
         contents ↩
       </button>
     </div>
@@ -412,41 +506,62 @@ function RecipeSingle({ r, page, side, pageKey }: { r: Recipe; page: number; sid
   )
 }
 
+const CARD_LINES = 'linear-gradient(transparent 33px, rgb(228 87 110 / 0.55) 33px 34.5px, transparent 34.5px), repeating-linear-gradient(transparent 0 17px, rgb(140 180 220 / 0.45) 17px 18px)'
+
+/** Recipe on two 5 × 3 index cards: front (ingredients) and back (method). */
 function RecipeCard({ r, page, side, pageKey }: { r: Recipe; page: number; side: 'left' | 'right'; pageKey: string }) {
   const { updateRecipe } = useNotebook()
-  const inner = side === 'right' ? 'left-[46px] right-5' : 'left-5 right-[46px]'
+  const front = useRef<HTMLDivElement>(null)
+  const back = useRef<HTMLDivElement>(null)
+  const inner = side === 'right' ? 'left-[48px] right-[18px]' : 'left-[18px] right-[48px]'
+  const card = 'font-hand absolute aspect-[5/3] overflow-hidden rounded-[3px] bg-white px-3.5 pb-2 pt-[9px] text-[14px] leading-[18px] text-cocoa shadow-[0_6px_12px_-6px_rgb(90_20_35/0.5),0_0_0_1px_rgb(0_0_0/0.04)]'
   return (
     <Paper side={side} page={page} pageKey={pageKey} bare>
       <div className={`absolute top-6 ${inner}`}>
         <RecipeHeader r={r} />
       </div>
-      {/* photo spot */}
-      <div className={`absolute z-10 top-[54px] w-[124px] rotate-[4deg] bg-white p-2 pb-6 shadow-md ${side === 'right' ? 'right-7' : 'right-[56px]'}`}>
-        <div className="grid h-[96px] place-items-center bg-[repeating-linear-gradient(45deg,#fde4ec_0_8px,#fff_8px_16px)] text-center font-hand text-base text-cocoa/50">photo</div>
-      </div>
-      <div
-        className={`font-hand absolute top-[146px] bottom-7 flex rotate-[-1.5deg] flex-col overflow-hidden rounded-sm bg-white px-4 py-3 text-[15px] leading-[19px] text-cocoa shadow-[0_6px_12px_-6px_rgb(90_20_35/0.5)] ${inner}`}
-        style={{ backgroundImage: 'linear-gradient(transparent 30px, rgb(228 87 110 / 0.5) 30px 31.5px, transparent 31.5px), repeating-linear-gradient(transparent 0 18px, rgb(140 180 220 / 0.4) 18px 19px)' }}
-      >
-        <span className="washi absolute -top-3 left-1/2 block h-6 w-24 -translate-x-1/2 -rotate-3" style={{ '--tape': 'var(--color-tile)' } as CSSProperties} />
-        <h2 className="pr-[112px] font-serif text-[22px] leading-[26px] text-gingham">
-          <Editable value={r.title} onChange={(v) => updateRecipe(r.id, { title: v || 'Untitled' })} />
-        </h2>
-        <p className="text-cocoa/60">
-          <Editable value={r.meta} onChange={(v) => updateRecipe(r.id, { meta: v })} />
-        </p>
-        <div className="columns-2 gap-3">
+      <div ref={front} className={`${card} top-[60px] -rotate-[1.5deg] ${inner}`} style={{ backgroundImage: CARD_LINES }}>
+        <span data-no-print className="washi absolute -top-2 left-1/2 block h-5 w-20 -translate-x-1/2 rotate-2" style={{ '--tape': 'var(--color-tile)' } as CSSProperties} />
+        <div className="flex items-baseline gap-2">
+          <h2 className="font-serif truncate text-[19px] leading-[24px] text-gingham">
+            <Editable value={r.title} onChange={(v) => updateRecipe(r.id, { title: v || 'Untitled' })} />
+          </h2>
+          <span className="ml-auto shrink-0 text-[13px] text-cocoa/55">
+            <Editable value={r.meta} onChange={(v) => updateRecipe(r.id, { meta: v })} />
+          </span>
+        </div>
+        <div className="mt-[3px] columns-2 gap-3">
           <EditableList items={r.ingredients} onChange={(v) => updateRecipe(r.id, { ingredients: v })} marker={() => '•'} />
         </div>
-        <div className="mt-1 border-t border-dashed border-petal pt-1">
+      </div>
+      <div ref={back} className={`${card} top-[262px] rotate-[1deg] ${inner}`} style={{ backgroundImage: CARD_LINES }}>
+        <p className="font-sans text-[10px] font-bold uppercase leading-[24px] tracking-[0.2em] text-cocoa/45">method · {r.title}</p>
+        <div className="mt-[3px]">
           <EditableList items={r.steps} onChange={(v) => updateRecipe(r.id, { steps: v })} marker={(i) => `${i + 1}.`} />
         </div>
-        <p className="mt-auto -rotate-1 pt-1 text-bubblegum">
-          note: <Editable value={r.note} onChange={(v) => updateRecipe(r.id, { note: v })} placeholder="add a note" />
-        </p>
-        <DeleteRecipe r={r} />
+        {r.note && <p className="-rotate-1 text-bubblegum">note: {r.note}</p>}
+      </div>
+      <div className={`absolute bottom-[18px] flex items-center gap-3 ${inner} justify-center`}>
+        <button
+          data-interactive
+          className="font-sans rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-gingham ring-1 ring-petal hover:bg-blush"
+          onClick={() => front.current && back.current && printCards([front.current, back.current])}
+        >
+          🖨 print as 5×3 cards
+        </button>
+        <DeleteRecipeInline r={r} />
       </div>
     </Paper>
+  )
+}
+
+function DeleteRecipeInline({ r }: { r: Recipe }) {
+  const { deleteRecipe, mode } = useNotebook()
+  if (mode !== 'edit') return null
+  return (
+    <button data-interactive className="font-sans text-[10px] font-bold text-cherry/70 hover:text-cherry" onClick={() => deleteRecipe(r.id)}>
+      delete recipe
+    </button>
   )
 }
 
@@ -486,10 +601,14 @@ function renderEntry(e: Entry, i: number, find: (id: string) => Recipe | undefin
   switch (e.kind) {
     case 'cover':
       return <Cover />
+    case 'inside-front':
+      return <InsideFront />
     case 'profile':
       return <ProfilePage />
     case 'contents':
       return <ContentsPage />
+    case 'contents-list':
+      return <ContentsList />
     case 'recipe-left':
       return r && <RecipeLeft r={r} page={i} pageKey={e.key} />
     case 'recipe-right':
@@ -518,7 +637,7 @@ export function useNotebookPages(): PageDef[] {
   const find = (id: string) => recipes.find((r) => r.id === id)
   return book.entries.map((e, i) => ({
     key: e.key,
-    hard: e.kind === 'cover' || e.kind === 'profile' || e.kind === 'inside-back' || e.kind === 'back',
+    hard: e.kind === 'cover' || e.kind === 'inside-front' || e.kind === 'inside-back' || e.kind === 'back',
     node: renderEntry(e, i, find),
   }))
 }

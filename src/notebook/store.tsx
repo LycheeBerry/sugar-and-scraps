@@ -14,6 +14,7 @@ import {
   type Recipe,
   type Sticker,
 } from './data'
+import { newCode, SAMPLE_CODE } from './codes'
 import type { PixelIconId } from './pixel'
 
 /**
@@ -30,6 +31,8 @@ export interface Saved {
   decor: Record<string, PageDecor>
   stickers: Sticker[]
   extraPages: string[]
+  /** Shareable cookbook code, e.g. PEACH-4K7Q. */
+  code: string
 }
 
 const KEY = 'sugar-scraps:notebook:v2'
@@ -44,6 +47,7 @@ export const SAMPLE_BOOK: Saved = {
   decor: {},
   stickers: [],
   extraPages: [],
+  code: SAMPLE_CODE,
 }
 
 function load(): Saved {
@@ -54,6 +58,7 @@ function load(): Saved {
     return {
       ...SAMPLE_BOOK,
       ...s,
+      code: s.code ?? newCode(),
       appearance: { ...DEFAULT_APPEARANCE, ...s.appearance, title: { ...DEFAULT_APPEARANCE.title, ...s.appearance?.title } },
       profile: { ...DEFAULT_PROFILE, ...s.profile },
     }
@@ -78,6 +83,9 @@ interface Store extends Saved {
   activeKey: string | null
   selectedId: string | null
   select: (id: string | null) => void
+  /** Section picked on the contents spread. */
+  contentsCat: string | null
+  setContentsCat: (id: string | null) => void
 
   finishSetup: (patch: Partial<Saved>) => void
   setAppearance: (patch: Partial<Appearance>) => void
@@ -117,6 +125,7 @@ export function NotebookProvider({ children }: { children: ReactNode }) {
   const [activeSide, setActiveSide] = useState<'left' | 'right'>('right')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [contentsCat, setContentsCat] = useState<string | null>(null)
   const goToRef = useRef<((page: number) => void) | null>(null)
   const jumpRef = useRef<number | null>(null)
 
@@ -159,6 +168,8 @@ export function NotebookProvider({ children }: { children: ReactNode }) {
     activeKey,
     selectedId,
     select: setSelectedId,
+    contentsCat: contentsCat && saved.categories.some((c) => c.id === contentsCat) ? contentsCat : (saved.categories[0]?.id ?? null),
+    setContentsCat,
     goToRef,
     jumpRef,
     queueJump: (p) => {
@@ -166,7 +177,7 @@ export function NotebookProvider({ children }: { children: ReactNode }) {
     },
     goTo: (p) => goToRef.current?.(p),
 
-    finishSetup: (patch) => setSaved((s) => ({ ...s, ...patch, setupDone: true })),
+    finishSetup: (patch) => setSaved((s) => ({ ...s, code: newCode(), ...patch, setupDone: true })),
     setAppearance: (patch) => setSaved((s) => ({ ...s, appearance: { ...s.appearance, ...patch } })),
     setProfile: (patch) => setSaved((s) => ({ ...s, profile: { ...s.profile, ...patch } })),
     setSignedIn: (v) => setSaved((s) => ({ ...s, signedIn: v })),

@@ -18,7 +18,7 @@ export function PagePanel() {
   const nb = useNotebook()
   const key = nb.activeKey
   const d = key ? nb.decor[key] : undefined
-  const editable = !!key && !['cover', 'profile', 'inside-back', 'back'].includes(key)
+  const editable = !!key && !['cover', 'inside-front', 'inside-back', 'back'].includes(key)
   return (
     <section className="rounded-2xl bg-white/90 p-4 text-sm text-cocoa shadow-sm ring-1 ring-petal">
       <h2 className="font-serif text-xl text-gingham">Page</h2>

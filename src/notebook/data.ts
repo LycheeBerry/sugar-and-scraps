@@ -15,7 +15,7 @@ export type TabStyle = 'none' | 'side' | 'top' | 'washi'
 export const LAYOUTS: Record<Layout, { label: string; blurb: string }> = {
   spread: { label: 'Classic spread', blurb: 'Ingredients on the left page, method on the right.' },
   single: { label: 'One page, split', blurb: 'Each recipe on one page: ingredients up top, method below.' },
-  card: { label: 'Recipe cards', blurb: 'A taped-in recipe card with a photo spot on each page.' },
+  card: { label: 'Index cards', blurb: 'Two 5×3 index cards per recipe, ready to print on little cards.' },
 }
 
 export const TAB_STYLES: Record<TabStyle, string> = { none: 'No tabs', side: 'Side tabs', top: 'Top tabs', washi: 'Washi tabs' }

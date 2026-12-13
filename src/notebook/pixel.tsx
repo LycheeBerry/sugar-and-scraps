@@ -21,6 +21,34 @@ export const PIXEL_ICONS = {
     '..AAAAAAAA..',
     '...HH..HH...',
   ],
+  baker: [
+    '...HHHHHHAA.',
+    '..HHHHHHHHAA',
+    '.HHSSSSSSHH.',
+    '.HSSKSSKSSH.',
+    '.HSpSSSSpSH.',
+    '.HHSSRRSSHH.',
+    '.HH.SSSS.HH.',
+    '..WWAAAAWW..',
+    '.SWAAAAAAWS.',
+    '..WAAWWAAW..',
+    '..WAAAAAAW..',
+    '...KK..KK...',
+  ],
+  bunny: [
+    '..WP....PW..',
+    '..WP....PW..',
+    '..WP....PW..',
+    '..WWWWWWWW..',
+    '.WWWWWWWWWW.',
+    '.WWKWWWWKWW.',
+    '.WpWWRRWWpW.',
+    '..WWWWWWWW..',
+    '...AAAAAA...',
+    '..WAAWWAAW..',
+    '..WAAAAAAW..',
+    '...WW..WW...',
+  ],
   strawberry: [
     '....gGGg....',
     '...GGGGGG...',
@@ -123,6 +151,37 @@ export const PIXEL_ICONS = {
 
 export type PixelIconId = keyof typeof PIXEL_ICONS
 export const PIXEL_ICON_IDS = Object.keys(PIXEL_ICONS) as PixelIconId[]
+
+/** Icons that are little characters (shown boxed) rather than foods (shown loose). */
+export const CHARACTER_IDS: PixelIconId[] = ['chef', 'baker', 'bunny']
+export const isCharacter = (id: PixelIconId) => CHARACTER_IDS.includes(id)
+
+/** Profile picture: characters sit in a square pixel frame, foods float unframed. */
+export function Avatar({ id, size = 56, className = '' }: { id: PixelIconId; size?: number; className?: string }) {
+  if (!isCharacter(id)) {
+    return (
+      <span className={`inline-grid place-items-center ${className}`} style={{ width: size * 1.25, height: size * 1.25 }}>
+        <PixelIcon id={id} size={size} className="drop-shadow-[0_3px_0_rgb(90_20_35/0.18)]" />
+      </span>
+    )
+  }
+  const pad = Math.round(size * 0.14)
+  return (
+    <span
+      className={`inline-grid place-items-center bg-[#fff6f8] ${className}`}
+      style={{
+        width: size + pad * 2,
+        height: size + pad * 2,
+        // chunky pixel frame with stepped corners
+        boxShadow: `0 0 0 3px #f7a8c0, 0 0 0 6px #b8304a, 4px 7px 0 3px rgb(90 20 35 / 0.18)`,
+        backgroundImage: 'linear-gradient(#ffe3ec 50%, #fff6f8 50%)',
+        backgroundSize: `100% ${size / 6}px`,
+      }}
+    >
+      <PixelIcon id={id} size={size} />
+    </span>
+  )
+}
 
 export function PixelIcon({ id, size = 48, className = '' }: { id: PixelIconId; size?: number; className?: string }) {
   const rows = PIXEL_ICONS[id]
