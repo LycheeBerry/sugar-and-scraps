@@ -1,9 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { Fridge } from '../components/Fridge'
-import { Bow, Cherries, Cupcake, Heart, Sparkle, Star, Strawberry } from '../components/Stickers'
-import { WashiTape } from '../components/WashiTape'
-import { BRAND } from '../lib/brand'
+import { Fridge } from '../../components/Fridge'
+import { Bow, Cherries, Cupcake, Heart, Sparkle, Star, Strawberry } from '../../components/Stickers'
+import { WashiTape } from '../../components/WashiTape'
+import { BRAND } from '../../lib/brand'
 
 const MESSAGES = [
   'preheating the oven…',
